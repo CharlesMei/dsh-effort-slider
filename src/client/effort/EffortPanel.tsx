@@ -11,7 +11,7 @@ import { rippleTier } from './ripple-fx.ts'
 import { useWebglFire } from './useWebglFire.ts'
 import { effortWriter, snapshotOf, type DirectorySelection, type DirectoryState, type EffortLevel, type ModelDirectoryLike } from './directory.ts'
 import { CODEX_PANEL_W, PANEL_W, THUMB_W } from './metrics.ts'
-import type { SliderStyle } from '../../slider-style.ts'
+import { DEFAULT_SLIDER_STYLE, type SliderStyle } from '../../slider-style.ts'
 import css from './effort.module.css'
 
 /** Panel props: owning session, the session's shared model directory, close verb. */
@@ -184,7 +184,7 @@ function useDirectory(directory: ModelDirectoryLike): {
  * @param props - session + shared directory + close verb.
  */
 export function EffortPanel(props: EffortPanelProps): ReactElement {
-  const { sessionId, directory, onClose, onEffortChange, sliderStyle = 'fire' } = props
+  const { sessionId, directory, onClose, onEffortChange, sliderStyle = DEFAULT_SLIDER_STYLE } = props
   const ripple = sliderStyle === 'ripple'
   const visualCompact = sliderStyle === 'aurora' || sliderStyle === 'pixel' || sliderStyle === 'coral'
     || sliderStyle === 'inset' || sliderStyle === 'orbit' || sliderStyle === 'glass'

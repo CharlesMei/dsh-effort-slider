@@ -296,8 +296,8 @@ try {
     await dialog.waitFor({ state: 'detached' })
   }
   const firstSettings = await openStyleSettings()
-  assert.equal(await firstSettings.settingsPage.getAttribute('data-current-style'), 'fire',
-    'the real Settings dialog exposes the default fire choice')
+  assert.equal(await firstSettings.settingsPage.getAttribute('data-current-style'), 'codex',
+    'the real Settings dialog exposes the default Codex glow choice')
   assert.equal(await firstSettings.settingsPage.locator('input[type="radio"]').count(), 15,
     'the real Settings dialog renders all fifteen slider styles')
   for (const [style, name] of [
