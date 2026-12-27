@@ -34,6 +34,13 @@ import type {} from '@deepseek-ai/cordis-plugin-loader'
 import z from '@deepseek-ai/schemastery'
 import { DEFAULT_SLIDER_STYLE, type SliderStyle } from './slider-style.ts'
 import {
+  DEFAULT_ULTRA_NOTICE_BY_PROVIDER,
+  DEEPSEEK_ULTRA_NOTICE,
+  NEUTRAL_ULTRA_NOTICE,
+  mountUltra,
+  type UltraConfig,
+} from './ultra.ts'
+import {
   DIALECT_KEYS,
   buildProvisionOps,
   deepEqualJson,
@@ -83,6 +90,13 @@ export const Config = z.object({
   // 供给诊断报告（P3-1）：开启后每轮供给输出逐路由逐模型明细（写入了什么/
   // 为何跳过），替代单行计数。明细行数与模型数成正比，默认关闭平衡日志噪音。
   debugReport: liveField(z.boolean().default(false)),
+  // ---- Ultra 档（合成档：wire 值仍是 max，额外注入 system prompt 提示词）----
+  // 滑杆最右档；拖离 / 切模型 / 实际档位低于最高档时注入自动解除。
+  ultraEnabled: liveField(z.boolean().default(true)),
+  ultraNotice: liveField(z.string().default(DEEPSEEK_ULTRA_NOTICE)).description('DeepSeek 路由的 Ultra 注入文案'),
+  ultraFallbackNotice: liveField(z.string().default(NEUTRAL_ULTRA_NOTICE)).description('其他路由的 Ultra 注入文案'),
+  ultraNoticeByProvider: liveField(z.dict(z.string()).default(DEFAULT_ULTRA_NOTICE_BY_PROVIDER)).description('按 provider 覆盖注入文案；未命中用 fallbackNotice'),
+  ultraThrottleProviders: liveField(z.array(z.string()).default([])).description('允许注入的 provider 白名单；空数组 = 全部'),
 })
 
 /** pi-ai 条目 id 的默认值（pi-ai 0.2.0 的 NS 常量；仅当条目被改名时失配）。 */
@@ -94,6 +108,11 @@ interface EffortSliderConfig {
   defaultDialect: WireDialect
   routes: Record<string, WireDialect>
   debugReport: boolean
+  ultraEnabled: boolean
+  ultraNotice: string
+  ultraFallbackNotice: string
+  ultraNoticeByProvider: Record<string, string>
+  ultraThrottleProviders: string[]
 }
 
 type LiveValue<T> = T | { get(): T }
@@ -138,8 +157,30 @@ export function apply(ctx: Context, config?: ConfigInput): void {
     defaultDialect: readValue(config?.defaultDialect, 'effort'),
     routes: { ...readValue(config?.routes, {}) },
     debugReport: readValue(config?.debugReport, false),
+    ultraEnabled: readValue(config?.ultraEnabled, true),
+    ultraNotice: readValue(config?.ultraNotice, DEEPSEEK_ULTRA_NOTICE),
+    ultraFallbackNotice: readValue(config?.ultraFallbackNotice, NEUTRAL_ULTRA_NOTICE),
+    ultraNoticeByProvider: { ...readValue(config?.ultraNoticeByProvider, DEFAULT_ULTRA_NOTICE_BY_PROVIDER) },
+    ultraThrottleProviders: [...readValue(config?.ultraThrottleProviders, [])],
   })
   let disposed = false
+
+  // ---- 0. Ultra 档注入（合成档：滑杆最右档，wire=max + system prompt 提示词）----
+  // 不依赖 llm/settings：即使供给半区不可用，Ultra 注入仍应工作。
+  ctx.effect(
+    () => mountUltra(ctx, (): UltraConfig => {
+      const cfg = readConfig()
+      return {
+        enabled: cfg.enabled && cfg.ultraEnabled,
+        notice: cfg.ultraNotice,
+        fallbackNotice: cfg.ultraFallbackNotice,
+        noticeByProvider: cfg.ultraNoticeByProvider,
+        throttleProviders: cfg.ultraThrottleProviders,
+        debug: cfg.debugReport,
+      }
+    }),
+    'ui-effort-slider: ultra mounting',
+  )
 
   const llm: LlmRuntime | undefined = ctx.get('llm')
   const settings: SettingsForms | undefined = ctx.get('settings')
