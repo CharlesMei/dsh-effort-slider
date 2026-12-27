@@ -16,6 +16,11 @@ export interface EffortLevel {
   id: string
   name: string
   description?: string
+  /**
+   * 合成档标记（本插件追加的 Ultra 档携带）：提交给目录时按此值映射线上档位。
+   * 缺省表示档位 id 即线上 id（目录返回的原生档位、第三方模型的原生 ultra 等）。
+   */
+  wireId?: string
 }
 
 /** 目录里的一个模型。 */

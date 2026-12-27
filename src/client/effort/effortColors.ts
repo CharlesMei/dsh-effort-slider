@@ -16,6 +16,8 @@ const EFFORT_COLORS: Record<string, EffortColor> = {
   medium: { color: '#82aac8' },
   high: { color: '#c084fc', glow: '0 0 10px #a855f7b3' },
   max: { color: '#d8b4fe', glow: '0 0 12px #a855f7' },
+  // 合成 Ultra 档（本插件在 max 之上追加）：琥珀色，与 max 的亮紫区分。
+  ultra: { color: '#fbbf24', glow: '0 0 12px #f59e0b99' },
 }
 
 /** 常见第三方档位别名 → 高阶色。 */
@@ -28,9 +30,9 @@ const ALIASES: Record<string, string> = {
 /** 未知档位：高亮紫（表示档位由本插件控制）。 */
 const UNKNOWN: EffortColor = { color: '#c084fc' }
 
-/** 解析档位颜色：id（或别名）→ 色值；未知档位返回高亮紫。 */
+/** 解析档位颜色：先按 id 精确匹配（ultra 有独立色），再走别名；未知返回高亮紫。 */
 export const effortColorFor = (effortId: string): EffortColor =>
-  EFFORT_COLORS[ALIASES[effortId] ?? effortId] ?? UNKNOWN
+  EFFORT_COLORS[effortId] ?? EFFORT_COLORS[ALIASES[effortId] ?? effortId] ?? UNKNOWN
 
 /** 档位显示名 → 颜色推断（面板尚未上报档位 id 时，从官方菜单行的档位文本反查）。 */
 const LABEL_ALIASES: Record<string, string> = {

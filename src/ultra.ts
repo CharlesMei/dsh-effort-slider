@@ -236,11 +236,14 @@ export function mountUltra(ctx: Context, readConfig: () => UltraConfig): () => v
   // ---- 2. 状态路由（webServer） ----
   const payload = (sessionId: string | undefined) => {
     const record = sessionId === undefined ? undefined : records.get(sessionId)
+    const cfg = readConfig()
     return {
       ok: true,
       sessionId: sessionId ?? null,
       armed: record?.armed === true,
       topEffortId: record?.topEffortId ?? null,
+      // 浏览器半区据此决定是否在滑杆尾部追加合成 Ultra 档（单点开关在宿主配置）。
+      gearEnabled: cfg.enabled,
     }
   }
 

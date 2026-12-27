@@ -13,6 +13,7 @@
 .level2{color:#82aac8bf }
 .level3{color:#c084fcf2;text-shadow:0 0 10px #a855f7b3 }
 .level4{color:#d8b4fe;text-shadow:0 0 12px #a855f7 }
+.level5{color:#fbbf24;text-shadow:0 0 12px #f59e0b99 }
 .close{color:#8880a0;cursor:pointer;background:#a855f714;border:1px solid #a855f72e;border-radius:7px;justify-content:center;align-items:center;width:24px;height:24px;font-size:13px;line-height:1;display:inline-flex }
 .close:hover{color:#e8e0f0;background:#a855f729;border-color:#a855f766 }
 .headActions{align-items:center;gap:6px;display:inline-flex }
