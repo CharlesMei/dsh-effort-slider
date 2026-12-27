@@ -293,12 +293,10 @@ export function mountUltra(ctx: Context, readConfig: () => UltraConfig): () => v
       () => webServer.register({
         kind: 'exact',
         path: ULTRA_ROUTE,
-        handler: (req, res) => {
-          void handle(req, res).catch((error) => {
-            try { ctx.logger.warn(`effort-slider: ultra route failed — ${String(error)}`) } catch { /* noop */ }
-            try { sendJson(res, 500, { ok: false, error: 'internal error' }) } catch { /* noop */ }
-          })
-        },
+        handler: (req, res) => handle(req, res).catch((error) => {
+          try { ctx.logger.warn(`effort-slider: ultra route failed — ${String(error)}`) } catch { /* noop */ }
+          try { sendJson(res, 500, { ok: false, error: 'internal error' }) } catch { /* noop */ }
+        }),
         // 状态翻转属会话级 UI 状态：要求已认证 Peer（DSH 页面自带），不做 IP 限制，
         // 以便远程访问 GUI 时同样可用。
         auth: 'required',
