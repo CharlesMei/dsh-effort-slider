@@ -70,10 +70,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/2768651338/dsh-effort-slider.git"
+    "url": "git+https://github.com/CharlesMei/dsh-effort-slider.git"
   },
-  "homepage": "https://github.com/2768651338/dsh-effort-slider",
+  "homepage": "https://github.com/CharlesMei/dsh-effort-slider",
   "bugs": {
-    "url": "https://github.com/2768651338/dsh-effort-slider/issues"
+    "url": "https://github.com/CharlesMei/dsh-effort-slider/issues"
   }
 }
