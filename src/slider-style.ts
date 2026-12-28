@@ -1,11 +1,11 @@
-/** Public, persisted appearance values. Keep the existing fire card as the default. */
+/** Public, persisted appearance values. Codex glow is the default appearance. */
 export const SLIDER_STYLES = [
   'fire', 'native', 'claude', 'ripple', 'codex',
   'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass',
   'vinyl', 'ink', 'tide', 'origami',
 ] as const
 export type SliderStyle = (typeof SLIDER_STYLES)[number]
-export const DEFAULT_SLIDER_STYLE: SliderStyle = 'fire'
+export const DEFAULT_SLIDER_STYLE: SliderStyle = 'codex'
 
 /** Styles that render a compact host-themed card instead of the wide fire panel. */
 export function isCompactSliderStyle(style: SliderStyle): boolean {

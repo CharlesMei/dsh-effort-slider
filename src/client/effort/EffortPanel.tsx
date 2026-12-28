@@ -11,7 +11,7 @@ import { rippleTier } from './ripple-fx.ts'
 import { useWebglFire } from './useWebglFire.ts'
 import { effortWriter, snapshotOf, type DirectorySelection, type DirectoryState, type EffortLevel, type ModelDirectoryLike } from './directory.ts'
 import { CODEX_PANEL_W, PANEL_W, THUMB_W } from './metrics.ts'
-import type { SliderStyle } from '../../slider-style.ts'
+import { DEFAULT_SLIDER_STYLE, type SliderStyle } from '../../slider-style.ts'
 import css from './effort.module.css'
 
 /** Panel props: owning session, the session's shared model directory, close verb. */
@@ -36,6 +36,29 @@ const UNIVERSAL_EFFORTS: EffortLevel[] = [
 /** 档位显示名：off → OFF、max → Ultracode，其余用目录名。 */
 const displayName = (level: EffortLevel): string =>
   level.id === 'off' ? 'OFF' : level.id === 'max' ? 'Ultracode' : level.name
+
+/**
+ * 合成 Ultra 档（本插件在最高档之上追加的 UI 档位）：
+ * - 只在目录最高档是 `max` 且模型没有原生 `ultra` 档时追加；
+ * - 提交时按 `wireId` 映射——wire 值仍是 `max`，真正的区别是宿主侧的注入
+ *   （system prompt「预算无上限」文案），由 `/effort-slider/ultra/state` 武装。
+ */
+const ULTRA_EFFORT_ID = 'ultra'
+/** Ultra 的 wire 值：与最高档相同。 */
+const ULTRA_WIRE_ID = 'max'
+/** 合成 Ultra 档条目。 */
+const ULTRA_LEVEL: EffortLevel = { id: ULTRA_EFFORT_ID, name: 'Ultra', wireId: ULTRA_WIRE_ID }
+
+/**
+ * 在目录档位表尾部追加合成 Ultra 档（条件不满足时原样返回）。
+ * @param base - 目录声明的档位表（或通用兜底刻度）。
+ */
+function withUltraGear(base: readonly EffortLevel[]): readonly EffortLevel[] {
+  if (base.length < 2) return base
+  if (base.some((level) => level.id === ULTRA_EFFORT_ID)) return base
+  if (base[base.length - 1]?.id !== ULTRA_WIRE_ID) return base
+  return [...base, ULTRA_LEVEL]
+}
 
 /** 写入失败态在 header 状态文字上的停留时长（之后自动恢复常规档位文字）。 */
 const WRITE_ERROR_VISIBLE_MS = 2000
@@ -161,7 +184,7 @@ function useDirectory(directory: ModelDirectoryLike): {
  * @param props - session + shared directory + close verb.
  */
 export function EffortPanel(props: EffortPanelProps): ReactElement {
-  const { sessionId, directory, onClose, onEffortChange, sliderStyle = 'fire' } = props
+  const { sessionId, directory, onClose, onEffortChange, sliderStyle = DEFAULT_SLIDER_STYLE } = props
   const ripple = sliderStyle === 'ripple'
   const visualCompact = sliderStyle === 'aurora' || sliderStyle === 'pixel' || sliderStyle === 'coral'
     || sliderStyle === 'inset' || sliderStyle === 'orbit' || sliderStyle === 'glass'
@@ -241,9 +264,49 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   const current = state?.current ?? null
   const group = current === null ? undefined : state?.groups.find((entry) => entry.id === current.provider)
   const model = group?.models.find((entry) => entry.id === current?.model)
+  // ---- Ultra 武装状态（合成档）----
+  // 目录回显的是 wire 值 max，「停在最右档」只能由面板自己记；宿主侧注入开关
+  // 由 /effort-slider/ultra/state 按会话武装，宿主 gate 再按实际档位二次兜底。
+  // 合成档本身也由宿主确认（gearEnabled）：拿不到宿主确认（路由不可达 / 配置
+  // 关闭 / 测试环境）时面板保持上游的原生档位表，行为与未打补丁时一致。
+  const [ultraGear, setUltraGear] = useState(false)
+  const [ultraArmed, setUltraArmedState] = useState(false)
+  const ultraArmedRef = useRef(false)
+  /** 武装时的模型键（provider\0model）：换模型必须解除武装。 */
+  const ultraModelRef = useRef<string | null>(null)
+
+  /** 状态路由地址：浏览器用同源绝对地址（Node 测试环境没有可解析的相对基准）。 */
+  const ultraStateUrl = (query = ''): string => {
+    const path = '/effort-slider/ultra/state'
+    const origin = typeof location !== 'undefined' && location.origin && location.origin !== 'null'
+      ? location.origin
+      : ''
+    return origin + path + query
+  }
+
+  /** 向宿主上报武装状态（fire-and-forget；失败只告警，不影响档位写入）。 */
+  const postUltraState = (armed: boolean): void => {
+    void fetch(ultraStateUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, enabled: armed, topEffortId: ULTRA_WIRE_ID }),
+    }).catch((error: unknown) => console.warn('[effort-slider] ultra state post failed:', error))
+  }
+
+  /** 更新武装状态；只在状态翻转时上报，避免拖动节流期间重复 POST。 */
+  const armUltra = (armed: boolean, modelKey?: string): void => {
+    const changed = ultraArmedRef.current !== armed
+    ultraArmedRef.current = armed
+    if (armed && modelKey !== undefined) ultraModelRef.current = modelKey
+    setUltraArmedState(armed)
+    if (changed) postUltraState(armed)
+  }
+
   // 目录未声明 reasoning 元数据时使用通用 5 档刻度（宿主侧会为自定义模型供给）
   const declaredEfforts = model?.reasoning?.efforts
-  const efforts = declaredEfforts !== undefined && declaredEfforts.length > 0 ? declaredEfforts : UNIVERSAL_EFFORTS
+  const baseEfforts = declaredEfforts !== undefined && declaredEfforts.length > 0 ? declaredEfforts : UNIVERSAL_EFFORTS
+  // 最高档为 max 且宿主确认开启时，尾部追加合成 Ultra 档（wire 值仍是 max）。
+  const efforts = ultraGear ? withUltraGear(baseEfforts) : baseEfforts
 
   // overlay 三分支：加载中 / 加载失败 / 确不支持——环境故障不得被翻译成
   // 「模型不支持」。status 缺失（旧形状快照）且 groups 为空时按加载中处理，
@@ -271,8 +334,14 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
   const currentEffortId = current?.reasoningEffort ?? model?.reasoning?.defaultEffort
   const hasDefaultChoice = model !== undefined && model.reasoning?.defaultEffort === undefined && efforts.length > 0
   const isDefaultChoice = usable && hasDefaultChoice && current?.reasoningEffort === undefined
+  // Ultra 已武装且线上档位停在最高档时，显示停在最右档（合成档在目录里不可见，
+  // 目录回显的永远是 wire 值 max——不覆盖的话滑块会被投影拉回 max 位置）。
+  // 只认本插件的合成档（携带 wireId）：模型原生的 ultra 档是真实档位，无需覆盖。
+  const ultraSelectable = efforts[efforts.length - 1]?.wireId !== undefined
   const rawIndex = isDefaultChoice || currentEffortId === undefined ? -1
-    : efforts.findIndex((level) => level.id === currentEffortId)
+    : ultraArmed && ultraSelectable && currentEffortId === ULTRA_WIRE_ID
+      ? efforts.length - 1
+      : efforts.findIndex((level) => level.id === currentEffortId)
   const step100 = efforts.length > 1 ? 100 / (efforts.length - 1) : 100
   const initialRaw = usable && rawIndex >= 0 ? rawIndex * step100 : 0
 
@@ -321,6 +390,44 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, usable, currentEffortId, initialRaw, writeError])
 
+  // 面板打开时回读宿主：合成档开关（gearEnabled）与本会话武装状态。
+  // 同一会话里关掉面板再打开，滑块仍停在 Ultra；宿主不可达则保持原生档位表。
+  useEffect(() => {
+    let cancelled = false
+    void fetch(ultraStateUrl(`?sessionId=${encodeURIComponent(sessionId)}`))
+      .then((response) => response.json())
+      .then((data: unknown) => {
+        if (cancelled || typeof data !== 'object' || data === null) return
+        const state = data as { armed?: unknown; gearEnabled?: unknown }
+        if (state.gearEnabled === true) setUltraGear(true)
+        if (state.armed === true) {
+          ultraArmedRef.current = true
+          setUltraArmedState(true)
+        }
+      })
+      .catch(() => { /* 宿主路由不可达时按上游原生行为处理 */ })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId])
+
+  // 外部把档位挪出最高档（官方入口 / 自动选档 / 换模型）→ 解除武装并同步宿主。
+  // 宿主 gate 本身按「实际档位 === 最高档」兜底不注入，这里是及时清理避免记录陈旧。
+  useEffect(() => {
+    if (!ultraArmedRef.current) return
+    const key = `${current?.provider ?? ''}\0${current?.model ?? ''}`
+    if (ultraModelRef.current === null) ultraModelRef.current = key
+    if (ultraModelRef.current !== key) {
+      // 换模型：无论档位一律解除。
+      armUltra(false)
+      return
+    }
+    // 本面板刚写出去、尚未回显的档位不是「外部改档」：与 sync effect 同一套判定，
+    // 避免拖动过程中的中间回显把刚武装的状态打掉。
+    if (writtenEffortRef.current !== null && writtenEffortRef.current !== currentEffortId) return
+    if (currentEffortId !== ULTRA_WIRE_ID) armUltra(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentEffortId, current?.provider, current?.model])
+
   /** A cancelled ripple gesture snaps back to the applied tier; invalidating the
    * projection key also makes a later catalog/availability recovery resync it. */
   const cancelRipplePreview = (): void => {
@@ -360,8 +467,14 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     const idx = Math.round(v / step100)
     const effort = efforts[idx]
     if (effort === undefined) return false
-    writtenEffortRef.current = effort.id
+    // 合成 Ultra 档：目录只认 wire 值（max），「Ultra」是面板 + 宿主注入的合成语义。
+    const wireId = effort.wireId ?? effort.id
+    const modelKey = `${current.provider}\0${current.model}`
+    writtenEffortRef.current = wireId
     onEffortChange?.(effort.id)
+    // 武装/解除必须在 await 之前同步完成：目录回显（max）可能先于 saveEffort
+    // 的 Promise 落地，晚一步设置会让 sync effect 先把滑块拉回 max 位置。
+    armUltra(effort.wireId !== undefined, modelKey)
     // 官方入口自己保留错误提示面，但面板是独立浮层、官方提示在面板打开期间
     // 未必可见——写入被拒必须在本面板有反馈，否则用户以为调成了实际没调成。
     const seq = ++writeSeqRef.current
@@ -375,7 +488,7 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       await saveEffort({
         provider: current.provider,
         model: current.model,
-        reasoningEffort: effort.id,
+        reasoningEffort: wireId,
       })
       return true
     } catch (error: unknown) {
@@ -383,6 +496,8 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
       // 已被更新的写入取代：旧写入的迟到拒绝不再显示。
       if (seq !== writeSeqRef.current) return false
       writtenEffortRef.current = null
+      // 写入失败要撤销刚做的武装，否则「界面停在 Ultra、宿主已武装、档位却是旧的」。
+      if (effort.wireId !== undefined) armUltra(false)
       // 不回退滑块位置（用户可直接重拖）；header 状态文字短暂切换为错误态。
       setWriteError(true)
       writeErrorTimerRef.current = setTimeout(() => {
@@ -463,6 +578,8 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
     syncedEffortRef.current = null
     onEffortChange?.(null)
     setRawValue(0)
+    // 回到默认档 = 离开最高档：解除 Ultra 武装。
+    armUltra(false)
     const seq = ++writeSeqRef.current
     setWriteError(false)
     if (writeErrorTimerRef.current !== null) {
@@ -683,7 +800,13 @@ export function EffortPanel(props: EffortPanelProps): ReactElement {
                   className={`${css.levelLabel}${labelIndex === displayIndex ? ` ${css.levelLabelActive}` : ''}`}
                   style={{ left: levelPos(labelIndex) }}
                 >
-                  {labelIndex === 0 ? 'OFF' : labelIndex === efforts.length - 1 ? 'MAX' : displayName(entry)}
+                  {entry.wireId !== undefined
+                    ? 'ULTRA'
+                    : labelIndex === 0
+                      ? 'OFF'
+                      : labelIndex === efforts.length - 1 || entry.id === 'max'
+                        ? 'MAX'
+                        : displayName(entry)}
                 </span>
               ))}
             </div>

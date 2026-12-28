@@ -19,6 +19,15 @@ star drift at the maximum level and violet apex glow informed the independently
 implemented `codex-slider.tsx` / `codex.module.css`. The upstream theme's other
 components and assets are not bundled here. The attribution is limited to the
 MIT-licensed reference material and does not imply endorsement.
+The Ultra gear (a synthetic slider stop above the model's top effort whose wire
+value stays `max`) reuses the injection-gate design of
+[`KshineKX/dsh-effort-slider`](https://github.com/KshineKX/dsh-effort-slider):
+its per-session armed record, the "armed AND the request actually runs at the
+top effort" double predicate, the per-provider notice selection, and the
+loopback state route were rewritten for DSH 0.3.0's `AssembleContext`
+(`modelSelection`) and this package's own slider. That project's gate in turn
+references [`lizilong1993/dsh-unlimited-effort`](https://github.com/lizilong1993/dsh-unlimited-effort).
+Both are MIT-licensed; the notice texts follow below.
 
 | Project or package | Source | License | Used by this plugin |
 | --- | --- | --- | --- |
@@ -310,6 +319,40 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Ultra gear injection gate — dsh-effort-slider (KshineKX)
+
+The `src/ultra.ts` host module (gate predicates, per-provider notice text and
+the `/effort-slider/ultra/state` loopback route) is a rewrite of
+`lib/gate.js` and `index.js` from
+[`KshineKX/dsh-effort-slider`](https://github.com/KshineKX/dsh-effort-slider)
+adapted to DSH 0.3.0's prompt-assembly context. That project derives in turn
+from [`lizilong1993/dsh-unlimited-effort`](https://github.com/lizilong1993/dsh-unlimited-effort).
+Both projects are MIT-licensed:
+
+```text
+MIT License
+
+Copyright (c) 2026 dsh-effort-slider contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## DSH-Codex-Style — Codex glow slider reference
 
 The Codex glow appearance (`sliderStyle: "codex"`) in
@@ -348,3 +391,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+| `dsh-effort-slider` (KshineKX) | https://github.com/KshineKX/dsh-effort-slider | MIT | Ultra injection gate: per-session armed record, armed + top-effort double predicate, per-provider notice selection, loopback state route (rewritten for DSH 0.3.0) |

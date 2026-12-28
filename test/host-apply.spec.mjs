@@ -96,7 +96,7 @@ assert(typeof mod.apply === 'function', 'host apply exported')
 assert(JSON.stringify(mod.inject) === JSON.stringify(['llm', 'settings']), 'host inject = [llm, settings]')
 assert(mod.Config !== undefined && (typeof mod.Config === 'object' || typeof mod.Config === 'function'), 'host exports Config (schemastery schema, 0.2.0 settings form source)')
 const styleSchema = mod.Config.dict.sliderStyle
-assert(styleSchema?.meta.default === 'fire', 'persisted sliderStyle defaults to the existing fire appearance')
+assert(styleSchema?.meta.default === 'codex', 'persisted sliderStyle defaults to the Codex glow appearance')
 assert(styleSchema?.meta.volatile === true, 'sliderStyle is a Host-synced volatile field')
 assert(JSON.stringify(styleSchema?.list?.map((entry) => entry.value)) === JSON.stringify(['fire', 'native', 'claude', 'ripple', 'codex', 'aurora', 'pixel', 'coral', 'inset', 'orbit', 'glass', 'vinyl', 'ink', 'tide', 'origami']),
   'sliderStyle schema exposes exactly the supported variants')

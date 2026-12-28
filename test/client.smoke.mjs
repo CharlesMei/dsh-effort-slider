@@ -136,7 +136,9 @@ const ctx = {
   effect: (fn) => { disposer = fn() },
 }
 
-exportsObj.apply(ctx)
+// 开场场景是 fire 面板的功能套件（canvas/档位标签/help 等断言），显式请求
+// fire；默认样式已是 codex（见 slider-style.ts 与 host-apply.spec 的默认值断言）。
+exportsObj.apply(ctx, { sliderStyle: 'fire' })
 const host = document.querySelector('[data-effort-slider-host]')
 assert(host !== null, 'host anchor div attached')
 let row = document.querySelector('#menu button')
@@ -327,7 +329,7 @@ const ctx2 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => directory } : undefined),
   effect: (fn) => { disposer2 = fn() },
 }
-exportsObj.apply(ctx2)
+exportsObj.apply(ctx2, { sliderStyle: 'fire' })
 row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 120))
 const host2 = document.querySelector('[data-effort-slider-host]')
@@ -358,7 +360,7 @@ const ctx3 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => universalDirectory } : undefined),
   effect: (fn) => { disposer3 = fn() },
 }
-exportsObj.apply(ctx3)
+exportsObj.apply(ctx3, { sliderStyle: 'fire' })
 const host3 = document.querySelector('[data-effort-slider-host]')
 assert(host3 !== null, 'third apply attaches a fresh host')
 row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
@@ -405,7 +407,7 @@ const ctx4 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => errorDirectory } : undefined),
   effect: (fn) => { disposer4 = fn() },
 }
-exportsObj.apply(ctx4)
+exportsObj.apply(ctx4, { sliderStyle: 'fire' })
 row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 120))
 const host4 = document.querySelector('[data-effort-slider-host]')
@@ -460,7 +462,7 @@ const ctx5 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => flakyDirectory } : undefined),
   effect: (fn) => { disposer5 = fn() },
 }
-exportsObj.apply(ctx5)
+exportsObj.apply(ctx5, { sliderStyle: 'fire' })
 row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 120))
 const host5 = document.querySelector('[data-effort-slider-host]')
@@ -502,7 +504,7 @@ const ctx6 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => rejectDirectory } : undefined),
   effect: (fn) => { disposer6 = fn() },
 }
-exportsObj.apply(ctx6)
+exportsObj.apply(ctx6, { sliderStyle: 'fire' })
 row.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 120))
 const host6 = document.querySelector('[data-effort-slider-host]')
@@ -551,7 +553,7 @@ const ctx7 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => rejectDirectory } : undefined),
   effect: (fn) => { disposer7 = fn() },
 }
-exportsObj.apply(ctx7)
+exportsObj.apply(ctx7, { sliderStyle: 'fire' })
 foreignRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 80))
 const host7 = document.querySelector('[data-effort-slider-host]')
@@ -575,7 +577,7 @@ const ctx8 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => directory } : undefined),
   effect: (fn) => { disposer8 = fn() },
 }
-exportsObj.apply(ctx8)
+exportsObj.apply(ctx8, { sliderStyle: 'fire' })
 enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 120))
 const host8 = document.querySelector('[data-effort-slider-host]')
@@ -609,7 +611,7 @@ const ctx9 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => unsupportedDirectory } : undefined),
   effect: (fn) => { disposer9 = fn() },
 }
-exportsObj.apply(ctx9)
+exportsObj.apply(ctx9, { sliderStyle: 'fire' })
 enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await new Promise((resolve) => setTimeout(resolve, 120))
 const host9 = document.querySelector('[data-effort-slider-host]')
@@ -656,7 +658,7 @@ const ctx10 = {
   get: (name) => (name === 'sessions' ? sessions : name === 'modelDirectories' ? { directoryFor: () => flickerDirectory } : undefined),
   effect: (fn) => { disposer10 = fn() },
 }
-exportsObj.apply(ctx10)
+exportsObj.apply(ctx10, { sliderStyle: 'fire' })
 enRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
 await pause10(140)
 const host10 = document.querySelector('[data-effort-slider-host]')
